@@ -1,0 +1,223 @@
+@using System
+@model GasicLPGMvc.Models.ViewModels.ReportViewModel
+
+@{
+    ViewData["Title"] = "Reports";
+    ViewData["PageTitle"] = "Sales Reports";
+    Layout = "_Layout";
+}
+
+<div class="content-header">
+    <h2>Sales Reports</h2>
+    <p class="subtitle">View transaction history, filter by date, and export.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="card reports-card">
+    <!-- TOP BAR: FILTERS (LEFT) + EXPORT BUTTONS (RIGHT) -->
+    <div class="reports-topbar">
+        <form method="get"
+              asp-action="Index"
+              asp-controller="Reports"
+              class="filters-inline">
+
+            <div class="filters-group">
+                <div class="form-group-inline">
+                    <label>From</label>
+                    <input type="date"
+                           name="from"
+                           class="form-control"
+                           value="@(Model.From == DateTime.MinValue ? "" : Model.From.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="form-group-inline">
+                    <label>To</label>
+                    <input type="date"
+                           name="to"
+                           class="form-control"
+                           value="@(Model.To == DateTime.MinValue ? "" : Model.To.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="form-group-inline">
+                    <label>Brand</label>
+                    <select asp-for="BrandIdFilter"
+                            asp-items="Model.Brands"
+                            class="form-control"></select>
+                </div>
+
+                <div class="form-group-inline">
+                    <label>Category</label>
+                    <select asp-for="CategoryIdFilter"
+                            asp-items="Model.Categories"
+                            class="form-control"></select>
+                </div>
+            </div>
+
+            <div class="filters-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa fa-filter"></i> Filter
+                </button>
+                <a asp-action="Index"
+                   asp-controller="Reports"
+                   class="btn btn-secondary">
+                    <i class="fa fa-sync"></i> Reset
+                </a>
+                
+            </div>
+        </form>
+
+        <div class="export-actions">
+            <a asp-action="ExportExcel"
+               asp-controller="Reports"
+               asp-route-from='@Model.From.ToString("yyyy-MM-dd")'
+               asp-route-to='@Model.To.ToString("yyyy-MM-dd")'
+               asp-route-brandId='@Model.BrandIdFilter'
+               asp-route-categoryId='@Model.CategoryIdFilter'
+               class="btn btn-export excel-btn">
+                <i class="fa fa-file-excel"></i> Export to Excel
+            </a>
+
+            <a asp-action="ExportCsv"
+               asp-controller="Reports"
+               asp-route-from='@Model.From.ToString("yyyy-MM-dd")'
+               asp-route-to='@Model.To.ToString("yyyy-MM-dd")'
+               asp-route-brandId='@Model.BrandIdFilter'
+               asp-route-categoryId='@Model.CategoryIdFilter'
+               class="btn btn-export csv-btn">
+                <i class="fa fa-file-csv"></i> Export to CSV
+            </a>
+            <a asp-controller="Reports"
+                asp-action="ExportPdf"
+                asp-route-from="@Model.From.ToString("yyyy-MM-dd")"
+                asp-route-to="@Model.To.ToString("yyyy-MM-dd")"
+                asp-route-brandId="@Model.BrandIdFilter"
+                asp-route-categoryId="@Model.CategoryIdFilter"
+                class="btn btn-danger">
+                    <i class="fa fa-file-pdf-o"></i> Export PDF
+                </a>
+
+        </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-row">
+        <div class="summary-card">
+            <div class="summary-label">Total Sales</div>
+            <div class="summary-value">₱ @Model.TotalSales.ToString("N2")</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Total Transactions</div>
+            <div class="summary-value">@Model.TotalTransactions</div>
+        </div>
+        <div class="summary-caption">
+            @if (Model.From != DateTime.MinValue && Model.To != DateTime.MinValue)
+            {
+                <span>
+                    Showing @Model.Rows.Count transaction@(Model.Rows.Count == 1 ? "" : "s")
+                    from <strong>@Model.From.ToString("MMM dd, yyyy")</strong>
+                    to <strong>@Model.To.ToString("MMM dd, yyyy")</strong>
+                </span>
+            }
+            else
+            {
+                <span>
+                    Showing @Model.Rows.Count transaction@(Model.Rows.Count == 1 ? "" : "s")
+                </span>
+            }
+        </div>
+    </div>
+
+    <!-- TRANSACTION TABLE -->
+    <div class="table-wrapper">
+        <table class="table table-reports">
+            <thead>
+                <tr>
+                    <th style="width: 120px;">Invoice #</th>
+                    <th style="width: 170px;">Date / Time</th>
+                    <th style="width: 140px; text-align:right;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Rows != null && Model.Rows.Any())
+            {
+                foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.InvoiceNo</td>
+                        <td>@row.DateTime.ToString("MMM dd, yyyy HH:mm")</td>
+                        <!-- RIGHT-ALIGNED AMOUNT -->
+                        <td style="text-align:right;">₱ @row.TotalAmount.ToString("N2")</td>
+                    </tr>
+                }
+
+                <tr class="table-footer-row">
+                    <td colspan="2" style="text-align:right;">
+                        <strong>
+                            Total (@Model.TotalTransactions transaction@(Model.TotalTransactions == 1 ? "" : "s")):
+                        </strong>
+                    </td>
+                    <!-- RIGHT-ALIGNED TOTAL -->
+                    <td style="text-align:right;">
+                        <strong>₱ @Model.TotalSales.ToString("N2")</strong>
+                    </td>
+                </tr>
+            }
+            else
+            {
+                <tr>
+                    <td colspan="3" class="text-center text-muted">
+                        No transactions found for the selected filters.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- SEPARATE RETURNED TANKS TABLE -->
+    <h5>Returned Tanks</h5>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead>
+                <tr>    
+                    <th>Tank ID</th>
+                    <th>Serial Number</th>
+                    <th>Brand Name</th>
+                    <th>Date Returned</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var returnedTank in Model.ReturnedTanks)
+                {
+                    <tr>
+                        <td>@returnedTank.TankId</td>
+                        <td>@returnedTank.SerialNumber</td>
+                        <td>@returnedTank.BrandName</td>
+                        <td>@returnedTank.ReturnDate.ToString("MMM dd, yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        if (window.Gasic && typeof Gasic.initReportsPage === "function") {
+            Gasic.initReportsPage();
+        }
+    </script>
+}

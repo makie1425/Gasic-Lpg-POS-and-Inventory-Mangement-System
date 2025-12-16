@@ -1,0 +1,209 @@
+@model GasicLPGMvc.Models.ViewModels.ArchiveIndexViewModel
+
+@{
+    ViewData["Title"] = "Archive";
+    Layout = "_Layout";
+}
+
+<div class="content-header">
+    <h2>Archive</h2>
+    <p class="subtitle">
+        View all archived items and cylinders. Restore or permanently delete records.
+    </p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">@TempData["Error"]</div>
+}
+
+<section class="card card-archive">
+    <div class="table-header">
+        <h3 class="card-title">Archive List</h3>
+
+        <form method="get" asp-action="Index" class="search-form">
+            <input type="text"
+                   name="search"
+                   class="form-control search-input"
+                   placeholder="Search by item, brand, serial, supplier..."
+                   value="@Model.Search" />
+            <button class="btn btn-primary btn-search" type="submit">
+                <i class="fa fa-search"></i> Search
+            </button>
+        </form>
+    </div>
+
+    <div class="archive-section">
+        <h4 class="section-title">Archived Items (Inventory)</h4>
+
+        <div class="table-wrapper">
+            <table class="table table-archive">
+                <thead>
+                    <tr>
+                        <th>Brand</th> <!-- Display BrandName only -->
+                        <th>Type</th>
+                        <th>Net Wt.</th>
+                        <th>Stock</th>
+                        <th>Price</th>
+                        <th>Archived</th>
+                        <th style="width: 190px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Items != null && Model.Items.Any())
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="cell-main">@item.BrandName</div> <!-- Show BrandName -->
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <div class="cell-sub">@item.Description</div> <!-- Show Description -->
+                                }
+                            </td>
+                            <td>@item.ItemType</td>
+                            <td>@(item.NetWeight?.ToString("0.###") ?? "-")</td>
+                            <td>@item.Stock</td>
+                            <td>@item.SellingPrice.ToString("₱0.00")</td>
+                            <td>@item.ArchivedAt?.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <!-- RESTORE ITEM -->
+                                <form method="post"
+                                      asp-action="RestoreItem"
+                                      style="display:inline-block;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-secondary btn-sm" type="submit">
+                                        Restore
+                                    </button>
+                                </form>
+
+                                <!-- HARD DELETE ITEM -->
+                                <form method="post"
+                                      asp-action="HardDeleteItem"
+                                      style="display:inline-block; margin-left:4px;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-danger btn-sm"
+                                            type="submit"
+                                            onclick="return confirm('Permanently delete this item and its tanks? This cannot be undone.');">
+                                        Hard Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">
+                            No archived items found.
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===================== ARCHIVED TANKS ===================== -->
+    <div class="archive-section">
+        <h4 class="section-title">Archived Tanks / Cylinders</h4>
+
+        <div class="table-wrapper">
+            <table class="table table-archive">
+                <thead>
+                    <tr>
+                        <th>Serial</th>
+                        <th>Brand / Item</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Damaged</th>
+                        <th>Supplier</th>
+                        <th>Last Insp.</th>
+                        <th>Expiry</th>
+                        <th>Batch</th>
+                        <th>Archived</th>
+                        <th style="width: 190px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Tanks != null && Model.Tanks.Any())
+                {
+                    foreach (var t in Model.Tanks)
+                    {
+                        <tr>
+                            <td>@(string.IsNullOrWhiteSpace(t.SerialNumber) ? "-" : t.SerialNumber)</td>
+                            <td>
+                                <div class="cell-main">
+                                    @t.BrandName @t.ItemName
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(t.Remarks))
+                                {
+                                    <div class="cell-sub">@t.Remarks</div>
+                                }
+                            </td>
+                            <td>@t.ItemType</td>
+                            <td>@t.Status</td>
+                            <td>@(t.IsDamaged ? "Yes" : "No")</td>
+                            <td>@(t.SupplierName ?? "-")</td>
+                            <td>@(t.LastInspectionDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                            <td>@(t.ExpiryDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                            <td>@(t.BatchNo ?? "-")</td>
+                            <td>@t.ArchivedAt?.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <!-- RESTORE TANK -->
+                                <form method="post"
+                                      asp-action="RestoreTank"
+                                      style="display:inline-block;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    <button class="btn btn-secondary btn-sm" type="submit">
+                                        Restore
+                                    </button>
+                                </form>
+
+                                <!-- HARD DELETE TANK -->
+                                <form method="post"
+                                      asp-action="HardDeleteTank"
+                                      style="display:inline-block; margin-left:4px;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    <button class="btn btn-danger btn-sm"
+                                            type="submit"
+                                            onclick="return confirm('Permanently delete this tank? This cannot be undone.');">
+                                        Hard Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="11" class="text-center text-muted">
+                            No archived tanks found.
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+@section Scripts {
+    <script>
+        if (window.Gasic && typeof Gasic.initArchivePage === "function") {
+            Gasic.initArchivePage();
+        }
+    </script>
+}

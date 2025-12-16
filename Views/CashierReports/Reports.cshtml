@@ -1,0 +1,462 @@
+@using System
+@model GasicLPGMvc.Models.ViewModels.ReportViewModel
+
+@{
+    ViewData["Title"] = "Cashier Reports";
+    Layout = "_Layout";
+}
+
+<div class="content-header">
+    <h2>Cashier Sales Reports</h2>
+    <p class="subtitle">View your transaction history, filter by date, and export.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<!-- SINGLE CARD WRAPPER -->
+<div class="card reports-card">
+    <!-- TOP BAR: FILTERS (LEFT) + EXPORT BUTTONS (RIGHT) -->
+    <div class="reports-topbar">
+        <form method="get"
+              asp-action="Index"
+              asp-controller="CashierReports"
+              class="filters-inline">
+
+            <div class="filters-group">
+                <div class="form-group-inline">
+                    <label>From</label>
+                    <input type="date"
+                           name="from"
+                           class="form-control"
+                           value="@(Model.From == DateTime.MinValue ? "" : Model.From.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="form-group-inline">
+                    <label>To</label>
+                    <input type="date"
+                           name="to"
+                           class="form-control"
+                           value="@(Model.To == DateTime.MinValue ? "" : Model.To.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="form-group-inline">
+                    <label>Brand</label>
+                    <select asp-for="BrandIdFilter"
+                            asp-items="Model.Brands"
+                            class="form-control">
+                    </select>
+                </div>
+
+                <div class="form-group-inline">
+                    <label>Category</label>
+                    <select asp-for="CategoryIdFilter"
+                            asp-items="Model.Categories"
+                            class="form-control">
+                    </select>
+                </div>
+            </div>
+
+            <div class="filters-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa fa-filter"></i> Filter
+                </button>
+                <a asp-action="Index"
+                   asp-controller="CashierReports"
+                   class="btn btn-secondary">
+                    <i class="fa fa-sync"></i> Reset
+                </a>
+            </div>
+        </form>
+
+        <!-- EXPORT BUTTONS (Excel / CSV) -->
+        <div class="export-actions">
+            <a asp-controller="CashierReports"
+   asp-action="ExportExcel"
+   asp-route-from="@Model.From.ToString("yyyy-MM-dd")"
+   asp-route-to="@Model.To.ToString("yyyy-MM-dd")"
+   asp-route-brandId="@Model.BrandIdFilter"
+   asp-route-categoryId="@Model.CategoryIdFilter"
+   class="btn btn-success">
+    Export to Excel
+</a>
+
+<a asp-controller="CashierReports"
+   asp-action="ExportPdf"
+   asp-route-from="@Model.From.ToString("yyyy-MM-dd")"
+   asp-route-to="@Model.To.ToString("yyyy-MM-dd")"
+   asp-route-brandId="@Model.BrandIdFilter"
+   asp-route-categoryId="@Model.CategoryIdFilter"
+   class="btn btn-danger">
+    Export to PDF
+</a>
+
+
+            <a asp-action="ExportCsv"
+               asp-controller="CashierReports"
+               asp-route-from='@Model.From.ToString("yyyy-MM-dd")'
+               asp-route-to='@Model.To.ToString("yyyy-MM-dd")'
+               asp-route-brandId='@Model.BrandIdFilter'
+               asp-route-categoryId='@Model.CategoryIdFilter'
+               class="btn btn-export csv-btn">
+                <i class="fa fa-file-csv"></i> Export to CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-row">
+        <div class="summary-card">
+            <div class="summary-label">Total Sales</div>
+            <div class="summary-value">₱ @Model.TotalSales.ToString("N2")</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Total Transactions</div>
+            <div class="summary-value">@Model.TotalTransactions</div>
+        </div>
+        <div class="summary-caption">
+            @if (Model.From != DateTime.MinValue && Model.To != DateTime.MinValue)
+            {
+                <span>
+                    Showing @Model.Rows.Count transaction@(Model.Rows.Count == 1 ? "" : "s")
+                    from <strong>@Model.From.ToString("MMM dd, yyyy")</strong>
+                    to <strong>@Model.To.ToString("MMM dd, yyyy")</strong>
+                </span>
+            }
+            else
+            {
+                <span>Showing @Model.Rows.Count transaction@(Model.Rows.Count == 1 ? "" : "s")</span>
+            }
+        </div>
+    </div>
+
+    <!-- SALES TABLE -->
+    <div class="table-wrapper">
+        <table class="table table-reports">
+            <thead>
+                <tr>
+                    <th style="width: 120px;">Invoice #</th>
+                    <th style="width: 170px;">Date / Time</th>
+                    <th style="width: 120px;">Payment</th>
+                    <th style="width: 140px; text-align:right;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Rows != null && Model.Rows.Any())
+            {
+                foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.InvoiceNo</td>
+                        <td>@row.DateTime.ToString("MMM dd, yyyy HH:mm")</td>
+                        <td>@row.Payment</td>
+                        <td class="text-right">₱ @row.TotalAmount.ToString("N2")</td>
+                    </tr>
+                }
+
+                <tr class="table-footer-row">
+                    <td colspan="3" class="text-right">
+                        <strong>Total (@Model.TotalTransactions transaction@(Model.TotalTransactions == 1 ? "" : "s")):</strong>
+                    </td>
+                    <td class="text-right">
+                        <strong>₱ @Model.TotalSales.ToString("N2")</strong>
+                    </td>
+                </tr>
+            }
+            else
+            {
+                <tr>
+                    <td colspan="4" class="text-center text-muted">
+                        No transactions found for the selected filters.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- RETURNED TANKS TABLE -->
+    <h5 style="margin-top:1rem;">Returned Tanks</h5>
+    <div class="table-wrapper">
+        <table class="table table-reports">
+            <thead>
+                <tr>
+                    <th style="width: 90px;">Tank ID</th>
+                    <th style="width: 160px;">Serial Number</th>
+                    <th>Brand Name</th>
+                    <th style="width: 180px;">Date Returned</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.ReturnedTanks != null && Model.ReturnedTanks.Any())
+                {
+                    foreach (var returnedTank in Model.ReturnedTanks)
+                    {
+                        <tr>
+                            <td>@returnedTank.TankId</td>
+                            <td>@returnedTank.SerialNumber</td>
+                            <td>@returnedTank.BrandName</td>
+                            <td>@returnedTank.ReturnDate.ToString("MMM dd, yyyy HH:mm")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted">
+                            No returned tanks in this date range.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<style>
+    .content-header h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: #111827;
+    }
+    .subtitle {
+        font-size: 0.9rem;
+        color: #6b7280;
+        margin-bottom: 1.25rem;
+    }
+    .alert-success-soft {
+        background: rgba(22, 163, 74, 0.08);
+        border: 1px solid rgba(22, 163, 74, 0.3);
+        color: #166534;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.85rem;
+        margin-bottom: 0.75rem;
+    }
+    .alert-error-soft {
+        background: rgba(220, 38, 38, 0.08);
+        border: 1px solid rgba(220, 38, 38, 0.3);
+        color: #b91c1c;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.85rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .reports-card {
+        margin-top: 0.5rem;
+    }
+
+    .reports-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        margin-bottom: 0.75rem;
+    }
+    .filters-inline {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        flex: 1.4;
+    }
+    .filters-group {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)); /* From, To, Brand, Category */
+        gap: 0.5rem;
+    }
+    .form-group-inline {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+    .filters-actions {
+        display: flex;
+        gap: 0.4rem;
+        margin-top: 0.4rem;
+    }
+    .export-actions {
+        display: flex;
+        flex-direction: row;
+        gap: 0.4rem;
+        justify-content: flex-end;
+        align-items: flex-end;
+        flex: 0 0 auto;
+    }
+
+    label {
+        font-size: 0.75rem;
+        color: #6b7280;
+    }
+    .form-control {
+        border-radius: 0.5rem;
+        border: 1px solid #d1d5db;
+        padding: 0.4rem 0.55rem;
+        font-size: 0.82rem;
+        background: #ffffff;
+        color: #111827;
+        outline: none;
+        transition: border 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .form-control:focus {
+        border-color: #f97316;
+        box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.25);
+    }
+
+    .btn {
+        border-radius: 0.5rem;
+        border: none;
+        padding: 0.4rem 0.9rem;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .btn i {
+        font-size: 0.82rem;
+    }
+    .btn-primary {
+        background: linear-gradient(90deg, #f97316, #facc15);
+        color: #111827;
+        font-weight: 600;
+    }
+    .btn-primary:hover { filter: brightness(1.03); }
+    .btn-secondary {
+        background: #f3f4f6;
+        color: #111827;
+        border: 1px solid #e5e7eb;
+    }
+    .btn-secondary:hover { background: #e5e7eb; }
+
+    .btn-export {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        font-size: 0.8rem;
+    }
+    .btn-export:hover {
+        background: #e5e7eb;
+    }
+
+    .excel-btn {
+        background: #16a34a;
+        border-color: #166534;
+        color: #ffffff;
+    }
+    .excel-btn:hover {
+        filter: brightness(1.05);
+    }
+
+    .csv-btn {
+        background: #2563eb;
+        border-color: #1e40af;
+        color: #ffffff;
+    }
+    .csv-btn:hover {
+        filter: brightness(1.05);
+    }
+
+    .summary-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 0.8fr)) minmax(0, 1.2fr);
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+        align-items: stretch;
+    }
+    .summary-card {
+        border-radius: 0.75rem;
+        border: 1px dashed #e5e7eb;
+        padding: 0.6rem 0.75rem;
+        background: linear-gradient(to right, #fff7ed, #fffbeb);
+    }
+    .summary-label {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-bottom: 0.15rem;
+    }
+    .summary-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #b45309;
+    }
+    .summary-caption {
+        display: flex;
+        align-items: center;
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+
+    .table-wrapper {
+        max-height: 460px;
+        overflow: auto;
+        border-radius: 0.6rem;
+        border: 1px solid #e5e7eb;
+        margin-bottom: 0.75rem;
+    }
+    .table-reports {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+        background: #ffffff;
+    }
+    .table-reports thead {
+        background: #f9fafb;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+    .table-reports th,
+    .table-reports td {
+        padding: 0.45rem 0.6rem;
+        border-bottom: 1px solid #e5e7eb;
+        text-align: left;
+    }
+    .table-reports th {
+        font-weight: 500;
+        color: #6b7280;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    .table-reports tbody tr:hover {
+        background: #f9fafb;
+    }
+    .table-footer-row td {
+        background: #fffbeb;
+        font-size: 0.9rem;
+    }
+    .text-center { text-align: center; }
+    .text-right  { text-align: right; }
+    .text-muted  { color: #9ca3af; }
+
+    @@media (max-width: 992px) {
+        .filters-group {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .summary-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .reports-topbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .export-actions {
+            justify-content: flex-start;
+        }
+    }
+</style>
+}

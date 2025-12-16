@@ -1,0 +1,316 @@
+@model GasicLPGMvc.Models.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Login - Gasic LPG POS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- optional: keep your global styles if you want -->
+    <link rel="stylesheet" href="~/css/gasic.css" asp-append-version="true" />
+
+    <style>
+        :root {
+            --brand-primary: #d55a1f;
+            --brand-primary-dark: #a84515;
+            --card-bg: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-subtle: #e5e7eb;
+            --danger: #dc2626;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 400px;
+            padding: 1.5rem;
+        }
+
+        .login-card {
+            background: var(--card-bg);
+            border-radius: 0.85rem;
+            padding: 1.8rem 1.6rem 1.9rem;
+            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.16);
+            border: 1px solid #e5e7eb;
+        }
+
+        .login-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 0.9rem;
+            justify-content: center;
+        }
+
+        .login-logo-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 0.75rem;
+            background: linear-gradient(135deg, #f97316, #facc15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1rem;
+            color: #111827;
+        }
+
+        .login-logo-text {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #111827;
+        }
+
+        .login-title {
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .login-subtitle {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .login-error {
+            margin-bottom: 0.75rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: 0.6rem;
+            border: 1px solid rgba(220, 38, 38, 0.35);
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 0.8rem;
+        }
+
+        .login-error div + div {
+            margin-top: 0.2rem;
+        }
+
+        .form-group {
+            margin-bottom: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .form-label {
+            font-size: 0.8rem;
+            color: #4b5563;
+            font-weight: 500;
+        }
+
+        .form-input-wrapper {
+            position: relative;
+        }
+
+        .form-control {
+            width: 100%;
+            border: 1px solid var(--border-subtle);
+            border-radius: 0.6rem;
+            padding: 0.55rem 0.7rem;
+            font-size: 0.86rem;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .form-control:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 1px rgba(213, 90, 31, 0.2);
+        }
+
+        .form-control.input-validation-error {
+            border-color: var(--danger);
+            background-color: #fef2f2;
+        }
+
+        .text-danger {
+            font-size: 0.75rem;
+            color: var(--danger);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 0.55rem;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            font-size: 0.75rem;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 0.1rem 0.2rem;
+        }
+
+        .password-toggle:hover {
+            color: #111827;
+        }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 0.25rem;
+            margin-bottom: 0.9rem;
+            font-size: 0.8rem;
+        }
+
+        .remember-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: #4b5563;
+        }
+
+        .remember-checkbox input {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--brand-primary);
+        }
+
+        .login-btn {
+            width: 100%;
+            border-radius: 0.75rem;
+            border: none;
+            padding: 0.6rem 0.9rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #f97316, #facc15);
+            color: #111827;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(249, 115, 22, 0.4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-btn:hover {
+            filter: brightness(1.03);
+        }
+
+        .login-footnote {
+            margin-top: 0.85rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        @@media (max-width: 480px) {
+            .login-wrapper {
+                max-width: 100%;
+                padding: 1rem;
+            }
+
+            .login-card {
+                padding: 1.5rem 1.25rem 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="login-logo">
+                <div class="login-logo-mark">G</div>
+                <div class="login-logo-text">GASIC LPG</div>
+            </div>
+
+            <div class="login-title">Sign in</div>
+            <div class="login-subtitle">Use your Admin or Cashier account to continue.</div>
+
+            @* MODEL-LEVEL ERRORS *@
+            @if (ViewData.ModelState.ErrorCount > 0)
+            {
+                <div class="login-error">
+                    @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <div>@err.ErrorMessage</div>
+                    }
+                </div>
+            }
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="form-group">
+                    <label asp-for="Username" class="form-label"></label>
+                    <div class="form-input-wrapper">
+                        <input asp-for="Username"
+                               autocomplete="username"
+                               class="form-control" />
+                    </div>
+                    <span asp-validation-for="Username" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Password" class="form-label"></label>
+                    <div class="form-input-wrapper">
+                        <input asp-for="Password"
+                               autocomplete="current-password"
+                               class="form-control"
+                               id="PasswordField" />
+                        <button type="button"
+                                class="password-toggle"
+                                id="btnTogglePassword">
+                            Show
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+
+                <div class="remember-row">
+                    <label class="remember-checkbox">
+                        <input asp-for="RememberMe" />
+                        @Html.DisplayNameFor(m => m.RememberMe)
+                    </label>
+                </div>
+
+                <button type="submit" class="login-btn">Log in</button>
+            </form>
+
+            <div class="login-footnote">
+                If you forgot your password, contact the system administrator.
+            </div>
+        </div>
+    </div>
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // simple show/hide password
+        (function () {
+            const btn = document.getElementById("btnTogglePassword");
+            const input = document.getElementById("PasswordField");
+            if (!btn || !input) return;
+
+            btn.addEventListener("click", function () {
+                const isPassword = input.type === "password";
+                input.type = isPassword ? "text" : "password";
+                btn.textContent = isPassword ? "Hide" : "Show";
+            });
+        })();
+    </script>
+</body>
+</html>

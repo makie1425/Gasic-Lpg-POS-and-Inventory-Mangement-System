@@ -1,0 +1,237 @@
+@model GasicLPGMvc.Models.ViewModels.ReportViewModel
+
+@{
+    ViewData["Title"] = "Cashier Dashboard";
+    Layout = "_Layout";
+    ViewData["PageTitle"] = "Cashier Dashboard";
+}
+
+<!-- TOP SECTION (STICKY) -->
+<div class="top-section">
+    <div class="header-row">
+        <div class="content-header">
+            <h2>Cashier Dashboard</h2>
+            <p class="subtitle">
+                Quick overview of your sales and receipts.
+            </p>
+        </div>
+
+        <!-- DATE RANGE FILTER (RIGHT SIDE) -->
+        <form method="get"
+              asp-action="Dashboard"
+              asp-controller="Cashier"
+              class="filter-form">
+            <div class="filter-group">
+                <label class="form-label">From</label>
+                <input asp-for="From" type="date" class="form-control" />
+            </div>
+            <div class="filter-group">
+                <label class="form-label">To</label>
+                <input asp-for="To" type="date" class="form-control" />
+            </div>
+            <div class="filter-group filter-button">
+                <button type="submit" class="btn btn-primary w-100">
+                    Apply
+                </button>
+            </div>
+        </form>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert-success-soft">
+            @TempData["Success"]
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert-error-soft">
+            @TempData["Error"]
+        </div>
+    }
+
+    <!-- SUMMARY CARDS (TODAY + RANGE) -->
+    <section class="summary-grid mb-3">
+        <div class="summary-card">
+            <div class="summary-label">Today Sales (You)</div>
+            <div class="summary-value">₱ @Model.TodayTotalSales.ToString("N2")</div>
+            <div class="summary-sub">
+                @DateTime.Today.ToString("yyyy-MM-dd")
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-label">Total Sales (Range)</div>
+            <div class="summary-value">₱ @Model.TotalSales.ToString("N2")</div>
+            <div class="summary-sub">
+                @Model.From.ToString("yyyy-MM-dd") - @Model.To.ToString("yyyy-MM-dd")
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-label">Total Transactions (Range)</div>
+            <div class="summary-value">@Model.TotalTransactions</div>
+            <div class="summary-sub">
+                Receipts in selected date range
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- RECEIPTS TABLE -->
+<div class="card">
+    <h3 class="card-title">Receipts</h3>
+
+    <div class="table-wrapper">
+        <table class="table table-inventory">
+            <thead>
+                <tr>
+                    <th>Invoice</th>
+                    <th>Date &amp; Time</th>
+                    <th>Payment</th>
+                    <th class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Rows != null && Model.Rows.Any())
+            {
+                foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@r.InvoiceNo</td>
+                        <td>@r.DateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@r.Payment</td>
+                        <td class="text-end">₱ @r.TotalAmount.ToString("N2")</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="4" class="text-center text-muted">
+                        No transactions found in this date range.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+</section>
+
+@section Scripts {
+<style>
+    /* TOP SECTION */
+    .top-section {
+        position: sticky;
+        top: 0;
+        background: #f9fafb;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1rem;
+        z-index: 20;
+    }
+
+    .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 1rem;
+    }
+
+    /* FILTER FORM */
+    .filter-form {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-end;
+    }
+
+    .filter-group label {
+        font-size: 0.75rem;
+        color: #6b7280;
+    }
+
+    .filter-group input {
+        padding: 0.4rem 0.55rem;
+        font-size: 0.85rem;
+    }
+
+    .filter-button {
+        width: 100px;
+    }
+
+    /* SUMMARY CARDS */
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .summary-card {
+        background: white;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 5px 18px rgba(0,0,0,0.05);
+    }
+
+    .summary-label {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-bottom: 0.35rem;
+    }
+
+    .summary-value {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 0.25rem;
+    }
+
+    .summary-sub {
+        color: #9ca3af;
+        font-size: 0.8rem;
+    }
+
+    /* TABLE */
+    .card-title {
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #111827;
+    }
+
+    .table-wrapper {
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        overflow: auto;
+        max-height: 450px;
+    }
+
+    .table-inventory thead {
+        background: #f3f4f6;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    .table-inventory th, .table-inventory td {
+        padding: 0.6rem 0.75rem;
+        font-size: 0.85rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .text-end { text-align: right; }
+    .text-muted { color: #9ca3af; }
+
+    /* RESPONSIVE */
+    @@media (max-width: 900px) {
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+        .filter-form {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+</style>
+}

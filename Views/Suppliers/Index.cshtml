@@ -1,0 +1,173 @@
+@model IEnumerable<GasicLPGMvc.Models.ViewModels.SupplierListItem>
+
+@{
+    ViewData["Title"] = "Suppliers";
+    ViewData["PageTitle"] = "Suppliers";
+    Layout = "_Layout";
+}
+
+<div class="content-header">
+    <h2>Suppliers</h2>
+    <p class="subtitle">Manage LPG suppliers, contacts, and other details.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="content-grid-suppliers">
+    <!-- LEFT: FORM -->
+    <section class="card card-suppliers">
+        <h3 class="card-title">Supplier Details</h3>
+
+        <form method="post" asp-action="Save">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="SupplierId" name="Id" />
+
+            <div class="form-group">
+                <label class="form-label">
+                    Supplier Name <span class="required">*</span>
+                </label>
+                <input type="text"
+                       id="SupplierName"
+                       name="SupplierName"
+                       class="form-control"
+                       placeholder="e.g. ABC LPG Trading" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Contact Person</label>
+                <input type="text"
+                       id="ContactPerson"
+                       name="ContactPerson"
+                       class="form-control"
+                       placeholder="e.g. Juan Dela Cruz" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Contact No.</label>
+                <input type="text"
+                       id="ContactNo"
+                       name="ContactNo"
+                       class="form-control"
+                       placeholder="e.g. 09xx xxx xxxx" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Address</label>
+                <textarea id="Address"
+                          name="Address"
+                          rows="2"
+                          class="form-control"
+                          placeholder="e.g. Brgy. 1, City"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Remarks</label>
+                <textarea id="Remarks"
+                          name="Remarks"
+                          rows="2"
+                          class="form-control"
+                          placeholder="Optional notes"></textarea>
+            </div>
+
+            <div class="button-row">
+                <button class="btn btn-primary" type="submit">
+                    <i class="fa fa-save"></i> Save
+                </button>
+
+                <button class="btn btn-secondary" id="btnClearForm" type="button">
+                    <i class="fa fa-eraser"></i> Clear
+                </button>
+
+                <button class="btn btn-danger"
+                        formaction="/Suppliers/Delete"
+                        formmethod="post">
+                    <i class="fa fa-trash"></i> Delete
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- RIGHT: TABLE -->
+    <section class="card card-suppliers">
+        <div class="table-header">
+            <h3 class="card-title">Suppliers List</h3>
+
+            <form method="get" asp-action="Index" class="search-form">
+                <input type="text"
+                       name="search"
+                       class="form-control search-input"
+                       placeholder="Search by name, contact, or number..."
+                       value="@ViewBag.Search" />
+                <button class="btn btn-primary btn-search" type="submit">
+                    <i class="fa fa-search"></i> Search
+                </button>
+            </form>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="table table-suppliers">
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th>Contact Person</th>
+                        <th>Contact No.</th>
+                        <th>Address</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var s in Model)
+                    {
+                        <tr class="supplier-row"
+                            data-id="@s.Id"
+                            data-name="@s.SupplierName"
+                            data-contact="@s.ContactPerson"
+                            data-contactno="@s.ContactNo"
+                            data-address="@s.Address"
+                            data-remarks="@s.Remarks">
+                            <td>@s.SupplierName</td>
+                            <td>@s.ContactPerson</td>
+                            <td>@s.ContactNo</td>
+                            <td>@s.Address</td>
+                            <td>@s.Remarks</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">
+                            No suppliers found.
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <small class="hint-text">
+            Click a row to load the supplier into the form.
+        </small>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        if (window.Gasic && typeof Gasic.initSuppliersPage === "function") {
+            Gasic.initSuppliersPage();
+        }
+    </script>
+}

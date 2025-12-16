@@ -1,0 +1,127 @@
+@model IEnumerable<GasicLPGMvc.Models.ViewModels.TankListItem>
+
+@{
+    ViewData["Title"] = "Tanks Archive";
+    Layout = "_Layout";
+    var status = ViewBag.Status as string ?? "ALL";
+}
+
+<div class="content-header">
+    <h2>Tanks Archive</h2>
+    <p class="subtitle">View, restore, or permanently delete archived tanks.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<section class="card card-archive">
+    <div class="table-header">
+        <h3 class="card-title">Archived Tanks</h3>
+
+        <form asp-action="ArchiveList" method="get" class="search-form">
+            <input type="text"
+                   name="search"
+                   class="form-control search-input"
+                   placeholder="Search serial, item, brand..."
+                   value="@ViewBag.Search" />
+
+            <select name="status" class="form-select">
+                <option value="ALL" selected="@(status == "ALL" ? "selected" : null)">All Status</option>
+                <option value="IN_STOCK" selected="@(status == "IN_STOCK" ? "selected" : null)">IN_STOCK</option>
+                <option value="RESERVED" selected="@(status == "RESERVED" ? "selected" : null)">RESERVED</option>
+                <option value="SOLD" selected="@(status == "SOLD" ? "selected" : null)">SOLD</option>
+                <option value="RETURNED" selected="@(status == "RETURNED" ? "selected" : null)">RETURNED</option>
+                <option value="SCRAP" selected="@(status == "SCRAP" ? "selected" : null)">SCRAP</option>
+            </select>
+
+            <button type="submit" class="btn btn-primary btn-search">
+                Filter
+            </button>
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Back to Tanks
+            </a>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="table table-inventory">
+            <thead>
+                <tr>
+                    <th>Serial</th>
+                    <th>Brand</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Damaged</th>
+                    <th>Supplier</th>
+                    <th>Archived At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var t in Model)
+                {
+                    <tr>
+                        <td>@(string.IsNullOrWhiteSpace(t.SerialNumber) ? "-" : t.SerialNumber)</td>
+                        <td>@t.BrandName @t.ItemName</td>
+                        <td>@t.ItemType</td>
+                        <td>@t.Status</td>
+                        <td>@(t.IsDamaged ? "Yes" : "No")</td>
+                        <td>@(t.SupplierName ?? "-")</td>
+                        <td>@(t.ArchivedAt?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                        <td>
+                            <form asp-action="Restore" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@t.Id" />
+                                <button type="submit"
+                                        class="btn btn-secondary btn-sm"
+                                        onclick="return confirm('Restore this tank?');">
+                                    Restore
+                                </button>
+                            </form>
+
+                            <form asp-action="HardDelete" method="post" style="display:inline; margin-left:4px;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@t.Id" />
+                                <button type="submit"
+                                        class="btn btn-danger btn-sm"
+                                        onclick="return confirm('Permanently delete this tank? This cannot be undone.');">
+                                    Hard Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="8" class="text-center text-muted">
+                        No archived tanks found.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        if (window.Gasic && typeof Gasic.initTanksArchivePage === "function") {
+            Gasic.initTanksArchivePage();
+        }
+    </script>
+}

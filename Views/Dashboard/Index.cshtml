@@ -1,0 +1,192 @@
+@model GasicLPGMvc.Models.ViewModels.DashboardViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_Layout";
+}
+
+<!-- TOP SECTION (STICKY) -->
+<div class="top-section">
+    <div class="header-row">
+        <div class="content-header">
+            <h2>Dashboard</h2>
+            <p class="subtitle">
+                Overview of sales, transactions, and inventory status.
+            </p>
+        </div>
+
+        <!-- FILTERS (DATE RANGE) – RIGHT SIDE, HORIZONTAL -->
+        <form method="get" asp-action="Index" asp-controller="Dashboard" class="filter-form">
+            <div class="filter-group">
+                <label class="form-label">From</label>
+                <input asp-for="From" type="date" class="form-control" />
+            </div>
+            <div class="filter-group">
+                <label class="form-label">To</label>
+                <input asp-for="To" type="date" class="form-control" />
+            </div>
+            <div class="filter-group filter-button">
+                <button type="submit" class="btn btn-primary w-100">
+                    Apply
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <section class="summary-grid mb-3">
+        <div class="summary-card">
+            <div class="summary-label">Today Sales</div>
+            <div class="summary-value">₱ @Model.TodaySales.ToString("N2")</div>
+            <div class="summary-sub">
+                @DateTime.Today.ToString("yyyy-MM-dd")
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-label">Total Sales (Range)</div>
+            <div class="summary-value">₱ @Model.TotalSales.ToString("N2")</div>
+            <div class="summary-sub">
+                @Model.From.ToString("yyyy-MM-dd") - @Model.To.ToString("yyyy-MM-dd")
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-label">Total Transactions</div>
+            <div class="summary-value">@Model.TotalTransactions</div>
+            <div class="summary-sub">
+                In selected date range
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- CHARTS ROW: LINE (LEFT) + BAR (RIGHT) -->
+<div class="charts-grid">
+    <!-- SALES TREND LINE CHART -->
+    <section class="card">
+        <h3 class="card-title">Sales Trend</h3>
+        <p class="subtitle" style="margin-bottom:0.75rem;">
+            Daily sales in the selected date range.
+        </p>
+        <div class="chart-container">
+            <canvas id="salesLineChart"></canvas>
+        </div>
+    </section>
+
+    <!-- TOP BRANDS BAR CHART -->
+    <section class="card">
+        <h3 class="card-title">Top 5 Brands</h3>
+        <p class="subtitle" style="margin-bottom:0.75rem;">
+            Best-selling brands in the selected date range.
+        </p>
+        <div class="chart-container">
+            <canvas id="topProductsBarChart"></canvas>
+        </div>
+    </section>
+</div>
+
+<!-- MAIN GRID: RECENT TX + LOW STOCK -->
+<div class="content-grid">
+    <!-- LEFT COLUMN: RECENT TRANSACTIONS ONLY -->
+    <section class="card">
+        <h3 class="card-title">Recent Transactions</h3>
+        <div class="table-wrapper mb-3">
+            <table class="table table-inventory">
+                <thead>
+                    <tr>
+                        <th>Invoice No</th>
+                        <th>Date &amp; Time</th>
+                        <th>Payment</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.RecentTransactions != null && Model.RecentTransactions.Any())
+                {
+                    foreach (var row in Model.RecentTransactions)
+                    {
+                        <tr>
+                            <td>@row.InvoiceNo</td>
+                            <td>@row.DateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@row.Payment</td>
+                            <td class="text-end">₱ @row.TotalAmount.ToString("N2")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted">
+                            No transactions in this range.
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- RIGHT COLUMN: LOW STOCK -->
+    <section class="card">
+        <h3 class="card-title">Low Stock Items</h3>
+        <p class="subtitle" style="margin-bottom:0.5rem;">
+            Items with stock &le; 5.
+        </p>
+        <div class="table-wrapper">
+            <table class="table table-inventory">
+                <thead>
+                    <tr>
+                        <!-- REMOVED ITEM COLUMN -->
+                        <th>Brand</th>
+                        <th class="text-end">Stock</th>
+                        <th class="text-end">Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.LowStockItems != null && Model.LowStockItems.Any())
+                {
+                    foreach (var item in Model.LowStockItems)
+                    {
+                        <tr>
+                            <!-- SHOW BRAND ONLY -->
+                            <td>@item.BrandName</td>
+                            <td class="text-end">@item.Stock</td>
+                            <td class="text-end">₱ @item.SellingPrice.ToString("N2")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="3" class="text-center text-muted">
+                            No low stock items.
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <!-- Chart.js CDN (library) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // Serialize data from C# → JS
+        const salesLabels = @Html.Raw(JsonSerializer.Serialize(Model.SalesLabels));
+        const salesData   = @Html.Raw(JsonSerializer.Serialize(Model.SalesData));
+
+        // Now contains BRAND names + brand qty totals
+        const topLabels   = @Html.Raw(JsonSerializer.Serialize(Model.TopProductLabels));
+        const topQtyData  = @Html.Raw(JsonSerializer.Serialize(Model.TopProductQtyData));
+
+        // Call helper function sa gasic.js
+        if (typeof initDashboardCharts === "function") {
+            initDashboardCharts(salesLabels, salesData, topLabels, topQtyData);
+        }
+    </script>
+}

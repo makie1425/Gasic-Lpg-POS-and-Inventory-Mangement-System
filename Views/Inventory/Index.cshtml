@@ -1,0 +1,264 @@
+@model Tuple<List<GasicLPGMvc.Models.ViewModels.ItemListItem>, GasicLPGMvc.Models.ViewModels.ItemFormViewModel>
+@using GasicLPGMvc.Models.ViewModels
+
+@{
+    ViewData["Title"] = "Inventory";
+    ViewData["PageTitle"] = "INVENTORY";
+    Layout = "_Layout";
+
+    var categories    = ViewBag.Categories as List<string> ?? new List<string>();
+    var suppliers     = ViewBag.Suppliers  as List<SupplierListItem> ?? new List<SupplierListItem>();
+    var search        = ViewBag.Search ?? "";
+    var items         = Model.Item1;
+    var itemFormModel = Model.Item2;
+}
+
+<div class="content-header">
+    <h2>Inventory</h2>
+    <p class="subtitle">
+        Manage LPG products, stock levels, and prices. For LPG, each cylinder is recorded in Tanks/Cylinders so you can edit status per tank.
+    </p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<!-- TABS (no box, just tab bar) -->
+<div class="inventory-header">
+    <div class="inventory-header-left">
+        <div class="inventory-tabs">
+            <a href="@Url.Action("Index", new { stockFilter = "all" })"
+               class="tab-pill @(ViewBag.StockFilter == "all" ? "active" : "")">
+                All Products
+            </a>
+            <a href="@Url.Action("Index", new { stockFilter = "low" })"
+               class="tab-pill @(ViewBag.StockFilter == "low" ? "active" : "")">
+                Low Stock (@ViewBag.LowStockCount)
+            </a>
+            <a href="@Url.Action("Index", new { stockFilter = "out" })"
+               class="tab-pill @(ViewBag.StockFilter == "out" ? "active" : "")">
+                Out of Stock (@ViewBag.OutOfStockCount)
+            </a>
+        </div>
+    </div>
+</div>
+
+<section class="card table-card">
+    <div class="table-header">
+        <div class="left-header">
+            <button class="btn btn-primary" id="btnNewProduct" type="button">
+                <i class="fa fa-plus"></i> Add Product
+            </button>
+        </div>
+
+        <!-- SEARCH on the right side -->
+        <form method="get" asp-action="Index" class="search-form">
+            <input type="hidden" name="stockFilter" value="@ViewBag.StockFilter" />
+
+            <input type="text"
+                   name="search"
+                   id="searchInput"
+                   class="form-control search-input"
+                   placeholder="Search by brand, or supplier..."
+                   value="@search" />
+
+            <button class="btn btn-primary btn-search" type="submit">
+                <i class="fa fa-search"></i>
+                <span>Search</span>
+            </button>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="table table-inventory" id="inventoryTable">
+            <thead>
+                <tr>
+                    <th>Brand</th>
+                    <th>Category</th>
+                    <th>Supplier</th>
+                    <th>Net Wt. (kg)</th>
+                    <th>Stock</th>
+                    <th>Unit Price</th>
+                    <th>Selling Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryTableBody">
+            @if (items != null && items.Any())
+            {
+                foreach (var item in items)
+                {
+                    <tr class="inventory-row"
+                        data-id="@item.Id"
+                        data-brand="@item.BrandName"
+                        data-type="@item.ItemType"
+                        data-net="@item.NetWeight"
+                        data-stock="@item.Stock"
+                        data-unit="@item.UnitPrice"
+                        data-sell="@item.SellingPrice"
+                        data-desc="@(item.Description ?? "")"
+                        data-supplier-id="@item.SupplierId"
+                        data-supplier-name="@item.SupplierName"
+                        data-photo="@item.PhotoPath"
+                        data-serial="@item.SerialNumbersCsv">
+                        <td>@item.BrandName</td>
+                        <td>@item.ItemType</td>
+                        <td>@(item.SupplierName ?? "-")</td>
+                        <td>@(item.NetWeight?.ToString("0.###") ?? "-")</td>
+                        <td>@item.Stock</td>
+                        <td>₱ @string.Format("{0:N2}", item.UnitPrice)</td>
+                        <td>₱ @string.Format("{0:N2}", item.SellingPrice)</td>
+                        <td>
+                            <button class="btn btn-info btn-sm edit-btn" type="button">
+                                <i class="fa fa-pencil"></i> Edit
+                            </button>
+                            <form method="post" asp-action="Archive" asp-route-id="@item.Id" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-warning btn-sm"
+                                        onclick="return confirm('Are you sure you want to archive this item?');">
+                                    <i class="fa fa-archive"></i> Archive
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="8" class="text-center text-muted">
+                        No items found.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div id="productModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 class="modal-title">Product Details</h3>
+            <button type="button" class="modal-close" id="btnCloseModal">&times;</button>
+        </div>
+
+        <form method="post" asp-action="Save" id="productForm" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="ItemId" name="Id" />
+            <input type="hidden" id="ExistingPhotoPath" name="ExistingPhotoPath" />
+            <input type="hidden" id="ExistingSerials" />  <!-- for JS only -->
+
+            <div class="form-group">
+                <label>Brand</label>
+                <input type="text" id="BrandName" name="BrandName" class="form-control"
+                       placeholder="e.g. Petron, Solane" required />
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="Description" name="Description" rows="2" class="form-control"
+                          placeholder="Optional notes"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Item Category</label>
+                <select id="ItemType" name="ItemType" class="form-select" required>
+                    <option value="">-- Select Category --</option>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Supplier</label>
+                <select id="SupplierId" name="SupplierId" class="form-control" required>
+                    <option value="">Select supplier...</option>
+                    @foreach (var s in suppliers)
+                    {
+                        <option value="@s.Id">@s.SupplierName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Net Weight (kg)</label>
+                    <input type="number" id="NetWeight" name="NetWeight" step="0.001"
+                           class="form-control" placeholder="e.g. 11" />
+                </div>
+                        <div class="form-group">
+            <label>Stock</label>
+            <input type="number" id="Stock" name="Stock" class="form-control"
+                step="1" placeholder="e.g. 20" required />
+            <small id="StockError" class="field-error"></small>
+        </div>
+
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Unit Price</label>
+                    <input type="number" id="UnitPrice" name="UnitPrice" step="0.01"
+                           class="form-control" placeholder="e.g. 700" required />
+                </div>
+                <div class="form-group">
+                    <label>Selling Price</label>
+                    <input type="number" id="SellingPrice" name="SellingPrice" step="0.01"
+                           class="form-control" placeholder="e.g. 820" required />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Product Photo (for POS card)</label>
+                <input type="file" id="Photo" name="Photo" accept="image/*" class="form-control" />
+                <p class="hint-text">Optional. This image will be displayed in POS cards.</p>
+            </div>
+
+            <div id="serialSection" class="form-group" style="display:none;">
+                <label>Serial Numbers (one per tank)</label>
+                <p class="hint-text">
+                    For LPG, number of serials will define the stock. Must be unique and not used by other cylinders.
+                </p>
+
+                <div id="serialInputs"></div>
+
+                <!-- This will show the red message like your email example -->
+                <div id="serialError" class="field-error" style="display:none;">
+                    <i class="fa fa-exclamation-circle"></i>
+                    <span id="serialErrorText">Please fix the highlighted serial numbers.</span>
+                </div>
+            </div>
+
+            <div class="button-row">
+                <button class="btn btn-primary" type="submit">
+                    <i class="fa fa-save"></i> Save
+                </button>
+                <button class="btn btn-secondary" id="btnClearForm" type="button">
+                    <i class="fa fa-eraser"></i> Clear
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        if (window.Gasic && typeof Gasic.initInventoryPage === "function") {
+            Gasic.initInventoryPage();
+        }
+    </script>
+}
+ 

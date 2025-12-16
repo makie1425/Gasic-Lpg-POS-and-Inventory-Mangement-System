@@ -1,0 +1,251 @@
+@model GasicLPGMvc.Models.ViewModels.TankIndexViewModel
+
+@{
+    ViewData["Title"] = "Cashier Tanks";
+    ViewData["PageTitle"] = "Cashier Tanks / Cylinders";
+    Layout = "_Layout";
+}
+
+<div class="content-header">
+    <h2>Cashier Tanks / Cylinders</h2>
+    <p class="subtitle">
+        Read-only view of LPG cylinders with search and status filter.
+    </p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<section class="card table-card">
+    <div class="table-header">
+        <div class="left-header">
+            <span style="font-size:0.9rem;color:#6b7280;">
+                Tanks list (read-only)
+            </span>
+        </div>
+
+        <!-- FILTER FORM (same as Admin, but no Add button) -->
+        <form asp-action="Index" method="get" class="search-form">
+            <input type="text"
+                   name="search"
+                   class="form-control search-input"
+                   placeholder="Search serial, item, brand..."
+                   value="@Model.Search" />
+
+            <select name="status" class="form-select">
+                @foreach (var st in Model.Statuses)
+                {
+                    var val = st == "ALL" ? "" : st;
+                    <option value="@val"
+                            selected="@(Model.StatusFilter == val ? "selected" : null)">
+                        @st
+                    </option>
+                }
+            </select>
+
+            <button type="submit" class="btn btn-primary btn-search">
+                Filter
+            </button>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="table table-inventory">
+            <thead>
+                <tr>
+                    <th>Serial</th>
+                    <th>Brand</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Damaged</th>
+                    <th>Supplier</th>
+                    <th>Last Insp.</th>
+                    <th>Expiry</th>
+                    <th>Batch</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Tanks != null && Model.Tanks.Any())
+            {
+                foreach (var t in Model.Tanks)
+                {
+                    <tr>
+                        <td>@(string.IsNullOrWhiteSpace(t.SerialNumber) ? "-" : t.SerialNumber)</td>
+                        <td>@t.BrandName</td>
+                        <td>@t.ItemType</td>
+                        <td>@t.Status</td>
+                        <td>@(t.IsDamaged ? "Yes" : "No")</td>
+                        <td>@(t.SupplierName ?? "-")</td>
+                        <td>@(t.LastInspectionDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td>@(t.ExpiryDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td>@(t.BatchNo ?? "-")</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="9" class="text-center text-muted">
+                        No tanks found for current filters.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <style>
+        .alert-success-soft {
+            background: #ecfdf3;
+            border: 1px solid #4ade80;
+            color: #166534;
+            padding: 6px 10px;
+            border-radius: 0.75rem;
+            font-size: 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .alert-error-soft {
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            padding: 6px 10px;
+            border-radius: 0.75rem;
+            font-size: 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .content-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: #111827;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-bottom: 1rem;
+        }
+
+        .card.table-card {
+            background: #ffffff;
+            border-radius: 0.75rem;
+            border: 1px solid #e5e7eb;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .search-form {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #f97316;
+            outline: none;
+            box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+        }
+
+        .btn {
+            border-radius: 0.5rem;
+            border: none;
+            padding: 0.45rem 0.9rem;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #f97316, #facc15);
+            color: #111827;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.05);
+        }
+
+        .table-wrapper {
+            max-height: 450px;
+            overflow: auto;
+        }
+
+        .table-inventory {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .table-inventory thead {
+            background: #f9fafb;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .table-inventory th,
+        .table-inventory td {
+            padding: 0.45rem 0.6rem;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        .table-inventory th {
+            font-weight: 600;
+            color: #6b7280;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-muted {
+            color: #9ca3af;
+        }
+
+        @@media (max-width: 768px) {
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+}

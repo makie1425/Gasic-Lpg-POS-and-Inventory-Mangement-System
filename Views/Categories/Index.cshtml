@@ -1,0 +1,148 @@
+@model IEnumerable<GasicLPGMvc.Models.ViewModels.ItemCategoryViewModel>
+
+@{
+    ViewData["Title"] = "Item Categories";
+    Layout = "_Layout";
+}
+
+<div class="content-header">
+    <h2>Item Categories</h2>
+    <p class="subtitle">
+        Manage product categories (e.g. LPG, ACCESSORIES, OTHERS). These values are used as <strong>Category</strong> in Inventory.
+    </p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">@TempData["Error"]</div>
+}
+
+<section class="card table-card">
+    <div class="table-header">
+        <div class="left-header">
+            <button class="btn btn-primary" id="btnNewCategory" type="button">
+                <i class="fa fa-plus"></i> Add Category
+            </button>
+        </div>
+
+        <form method="get" asp-action="Index" class="search-form">
+    <input type="text"
+           name="search"
+           id="categorySearch"
+           class="form-control search-input"
+           placeholder="Search category name..."
+           value="@ViewBag.Search" />
+    <button class="btn btn-primary btn-search" type="submit">
+        <i class="fa fa-search"></i> Search
+    </button>
+</form>
+
+    </div>
+
+    <div class="table-wrapper">
+        <table class="table table-inventory">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th style="width: 180px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var cat in Model)
+                {
+                    <tr class="category-row"
+                        data-id="@cat.Id"
+                        data-name="@cat.Name"
+                        data-desc="@(cat.Description ?? "")">
+                        <td>@cat.Name</td>
+                        <td>@(cat.Description ?? "-")</td>
+                        <td>
+                            <button type="button"
+                                    class="btn btn-secondary btn-sm btn-edit-category">
+                                Edit
+                            </button>
+
+                            <form method="post"
+                                  asp-action="Delete"
+                                  style="display:inline-block; margin-left:5px;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@cat.Id" />
+                                <button type="submit"
+                                        class="btn btn-danger btn-sm"
+                                        onclick="return confirm('Delete this category? Make sure no items are using it.');">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="3" class="text-center text-muted">
+                        No categories found.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- CATEGORY MODAL -->
+<div id="categoryModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 class="modal-title">Category Details</h3>
+            <button type="button" class="modal-close" id="btnCloseCategoryModal">&times;</button>
+        </div>
+
+        <form method="post" asp-action="Save" id="categoryForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="CategoryId" name="Id" />
+
+            <div class="form-group">
+                <label>Category Name</label>
+                <input type="text"
+                       id="CategoryName"
+                       name="Name"
+                       class="form-control"
+                       placeholder="e.g. LPG, ACCESSORIES, OTHERS" />
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="CategoryDescription"
+                          name="Description"
+                          rows="2"
+                          class="form-control"
+                          placeholder="Optional description"></textarea>
+            </div>
+
+            <div class="button-row">
+                <button class="btn btn-primary" type="submit">
+                    <i class="fa fa-save"></i> Save
+                </button>
+                <button class="btn btn-secondary" type="button" id="btnClearCategory">
+                    <i class="fa fa-eraser"></i> Clear
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        if (window.Gasic && typeof Gasic.initCategoryPage === "function") {
+            Gasic.initCategoryPage();
+        }
+    </script>
+}

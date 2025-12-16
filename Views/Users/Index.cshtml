@@ -1,0 +1,235 @@
+@model IEnumerable<GasicLPGMvc.Models.ViewModels.UserListItem>
+
+@{
+    ViewData["Title"] = "Users";
+    ViewData["PageTitle"] = "Users";
+    Layout = "_Layout";
+}
+
+<div class="content-header">
+    <h2>Users</h2>
+    <p class="subtitle">
+        Manage system users. New accounts are automatically created as Cashiers. Only Admin can reset passwords.
+    </p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<section class="card">
+    <div class="table-header">
+        <div class="left-header">
+            <button class="btn btn-primary" id="btnNewUser" type="button">
+                <i class="fa fa-plus"></i> Add / Edit User
+            </button>
+        </div>
+
+        <form method="get" asp-action="Index" class="search-form">
+            <input type="text"
+                   name="search"
+                   class="form-control search-input"
+                   placeholder="Search by username or name..."
+                   value="@ViewBag.Search" />
+            <button type="submit" class="btn btn-primary">
+                <i class="fa fa-search"></i> Search
+            </button>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="table table-users">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Role</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var u in Model)
+                {
+                    <tr class="user-row"
+                        data-id="@u.Id"
+                        data-username="@u.Username"
+                        data-firstname="@u.FirstName"
+                        data-lastname="@u.LastName">
+                        <td>@u.Username</td>
+                        <td>@($"{u.FirstName} {u.LastName}")</td>
+                        <td>@u.RoleName</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="3" class="text-center text-muted">
+                        No users found.
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- USER MODAL -->
+<div id="userModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 class="modal-title">User Details</h3>
+            <button type="button" class="modal-close" id="btnCloseModal">&times;</button>
+        </div>
+
+        <form method="post" asp-action="Save" id="userForm">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" id="UserId" name="Id" />
+
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text"
+                           id="Username"
+                           name="Username"
+                           class="form-control"
+                           placeholder="e.g. juan123" />
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First Name</label>
+                        <input type="text"
+                               id="FirstName"
+                               name="FirstName"
+                               class="form-control"
+                               placeholder="e.g. Juan" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Last Name</label>
+                        <input type="text"
+                               id="LastName"
+                               name="LastName"
+                               class="form-control"
+                               placeholder="e.g. Dela Cruz" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password"
+                               id="Password"
+                               name="Password"
+                               class="form-control"
+                               placeholder="••••••••" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Confirm Password</label>
+                        <input type="password"
+                               id="ConfirmPassword"
+                               name="ConfirmPassword"
+                               class="form-control"
+                               placeholder="••••••••" />
+                    </div>
+                </div>
+
+                <p class="text-muted" style="font-size:0.75rem;">
+                    For existing users, leave Password blank if you don't want to change it.
+                </p>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" id="btnClearUserForm" class="btn btn-secondary">
+                    <i class="fa fa-eraser"></i> Clear
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa fa-save"></i> Save
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const modal = document.getElementById("userModal");
+            const openBtn = document.getElementById("btnNewUser");
+            const closeBtn = document.getElementById("btnCloseModal");
+            const clearBtn = document.getElementById("btnClearUserForm");
+
+            const idInput = document.getElementById("UserId");
+            const usernameInput = document.getElementById("Username");
+            const firstNameInput = document.getElementById("FirstName");
+            const lastNameInput = document.getElementById("LastName");
+            const passwordInput = document.getElementById("Password");
+            const confirmPasswordInput = document.getElementById("ConfirmPassword");
+
+            const rows = document.querySelectorAll(".user-row");
+
+            if (!modal) return;
+
+            function openModal() {
+                modal.classList.add("show");
+            }
+
+            function closeModal() {
+                modal.classList.remove("show");
+            }
+
+            function clearForm() {
+                idInput.value = "";
+                usernameInput.value = "";
+                firstNameInput.value = "";
+                lastNameInput.value = "";
+                passwordInput.value = "";
+                confirmPasswordInput.value = "";
+            }
+
+            openBtn.addEventListener("click", function () {
+                clearForm();
+                openModal();
+            });
+
+            closeBtn.addEventListener("click", closeModal);
+
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            clearBtn.addEventListener("click", clearForm);
+
+            rows.forEach(row => {
+                row.addEventListener("click", function () {
+                    const userId = row.dataset.id;
+                    const username = row.dataset.username;
+                    const firstName = row.dataset.firstname;
+                    const lastName = row.dataset.lastname;
+
+                    idInput.value = userId;
+                    usernameInput.value = username;
+                    firstNameInput.value = firstName;
+                    lastNameInput.value = lastName;
+
+                    openModal();
+                });
+            });
+        });
+    </script>
+}

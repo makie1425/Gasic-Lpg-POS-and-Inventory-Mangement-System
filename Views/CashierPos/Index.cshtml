@@ -1,0 +1,324 @@
+@model GasicLPGMvc.Models.ViewModels.PosViewModel
+
+@{
+    ViewData["Title"] = "POS";
+    Layout = "_Layout";
+
+    var noImageUrl = Url.Content("~/images/items/no-image.png");
+}
+
+<!-- POS ROOT: tells JS which controller endpoints to call -->
+<div id="posRoot"
+     data-gettanks-url="@Url.Action("GetTanks", "CashierPos")"
+     data-getsoldtanks-url="@Url.Action("GetSoldTanks", "CashierPos")"
+     data-returntank-url="@Url.Action("ReturnTank", "CashierPos")">
+</div>
+
+<div class="content-header">
+    <h2>Point of Sale</h2>
+    <p class="subtitle">Select products, build the cart, and checkout.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success-soft">
+        @TempData["Success"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error-soft">
+        @TempData["Error"]
+    </div>
+}
+
+<section class="card pos-card">
+    <div class="pos-header-row">
+        <h3 class="card-title">Products</h3>
+
+        <div class="pos-header-actions">
+            <!-- same client-side search as admin -->
+            <form class="search-form" onsubmit="return false;">
+                <input type="text"
+                       id="posSearchInput"
+                       name="search"
+                       class="form-control search-input"
+                       placeholder="Search by item, brand, description, or type..."
+                       autocomplete="off" />
+                <button class="btn btn-primary btn-search" type="button" id="btnClearPosSearch">
+                    <i class="fa fa-times"></i> Clear
+                </button>
+            </form>
+
+            <!-- Cart Button -->
+            <button type="button"
+                    id="btnOpenCart"
+                    class="btn btn-primary btn-cart">
+                <i class="fa fa-shopping-cart"></i>
+                Cart
+                <span id="cartCountBadge" class="cart-count-badge">0</span>
+            </button>
+
+            <!-- Return Tank Button -->
+            <button type="button" class="btn btn-secondary" id="btnReturnTank">
+                <i class="fa fa-undo"></i> Return Tank
+            </button>
+
+            <!-- Return Tank Modal -->
+            <div id="returnTankModal" class="modal-overlay hidden">
+                <div class="modal-card modal-card-sm">
+                    <div class="modal-header">
+                        <h3>Return Tank</h3>
+                        <button type="button" id="btnCloseReturnTank" class="modal-close">
+                            &times;
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="returnTankDropdown">Select Tank Serial</label>
+                            <select id="returnTankDropdown" class="form-control">
+                                <!-- Dynamically filled via JavaScript -->
+                            </select>
+                        </div>
+                        <div id="returnError" class="error-message hidden"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" id="btnCancelReturnTank">
+                            Cancel
+                        </button>
+                        <button type="button" class="btn btn-primary" id="btnSaveReturnTank">
+                            Save Return
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="products-grid">
+        @if (Model.Products != null && Model.Products.Any())
+        {
+            foreach (var p in Model.Products)
+            {
+                var imgSrc = string.IsNullOrEmpty(p.PhotoPath)
+                    ? noImageUrl
+                    : Url.Content(p.PhotoPath);   // already full path from DB
+
+                <article class="product-card"
+                         data-itemid="@p.ItemId"
+                         data-itemname="@p.ItemName"
+                         data-brand="@p.BrandName"
+                         data-itemtype="@p.ItemType"
+                         data-price="@p.SellingPrice"
+                         data-stock="@p.Stock"
+                         data-description="@p.Description">
+                    <div class="product-image-wrapper">
+                        <img src="@imgSrc"
+                             alt="@p.ItemName"
+                             class="product-image" />
+                        @if (p.Stock <= 0)
+                        {
+                            <div class="product-badge badge-soldout">OUT OF STOCK</div>
+                        }
+                        else if (p.Stock <= 5)
+                        {
+                            <div class="product-badge badge-lowstock">LOW STOCK</div>
+                        }
+                    </div>
+
+                    <div class="product-body">
+                        <div class="product-name">@p.BrandName</div>  <!-- show brand big -->
+                        <div class="product-meta">
+                            <span class="product-brand">@p.BrandName</span>
+                            @if (!string.IsNullOrWhiteSpace(p.ItemType))
+                            {
+                                <span class="product-type">@p.ItemType</span>
+                            }
+                            @if (p.NetWeight.HasValue)
+                            {
+                                <span class="product-weight">@p.NetWeight.Value.ToString("0.###") kg</span>
+                            }
+                        </div>
+
+                        <div class="product-footer">
+                            <div class="product-price">₱ @p.SellingPrice.ToString("N2")</div>
+                            <div class="product-stock">Stock: @p.Stock</div>
+                        </div>
+                    </div>
+                </article>
+            }
+        }
+        else
+        {
+            <div class="empty-products">
+                No products found. Try adjusting your search.
+            </div>
+        }
+    </div>
+
+    <small class="hint-text">
+        Click a product card to open <strong>Add to Cart</strong>. For LPG, you must select cylinder serials.
+    </small>
+</section>
+
+<!-- ADD TO CART MODAL -->
+<div id="addItemModal" class="modal-overlay hidden">
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3>Add to Cart</h3>
+            <button type="button" id="btnCloseAddItem" class="modal-close">
+                &times;
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Brand</label>
+                <input type="text" id="AddItemName" class="form-control" readonly />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" id="AddItemDescription" class="form-control" readonly />
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Price</label>
+                    <input type="text" id="AddItemPrice" class="form-control" readonly />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Available Stock</label>
+                    <input type="text" id="AddItemStock" class="form-control" readonly />
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Quantity</label>
+                    <input type="number"
+                           id="AddItemQty"
+                           class="form-control"
+                           min="1"
+                           value="1" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Line Total</label>
+                    <input type="text" id="AddItemTotal" class="form-control" readonly />
+                </div>
+            </div>
+
+            <!-- LPG SERIAL SECTION -->
+            <div id="serialSection" class="form-group hidden">
+                <label class="form-label">Cylinder Serial Number(s)</label>
+                <div id="serialPickers"></div>
+                <small class="serial-hint">
+                    Select a different cylinder for each quantity.
+                </small>
+            </div>
+
+            <div id="addItemError" class="cart-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btnCancelAddItem">
+                Cancel
+            </button>
+            <button type="button" class="btn btn-primary" id="btnAddOnly">
+                Add to Cart
+            </button>
+            <button type="button" class="btn btn-primary" id="btnAddAndCheckout">
+                Add &amp; Checkout
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- CART & PAYMENT MODAL -->
+<div id="cartModal" class="modal-overlay hidden">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>Cart &amp; Payment</h3>
+            <button type="button" id="btnCloseCart" class="modal-close">
+                &times;
+            </button>
+        </div>
+
+        <form asp-action="Checkout" method="post" id="checkoutForm">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" id="GrandTotal" name="GrandTotal" value="0" />
+
+            <div class="modal-body">
+                <div class="table-wrapper cart-table-wrapper">
+                    <table class="table table-cart">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="col-qty">Qty</th>
+                                <th class="col-price">Price</th>
+                                <th class="col-total">Total</th>
+                                <th class="col-remove"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="cartTableBody">
+                        </tbody>
+                    </table>
+                    <div id="emptyCartMessage" class="empty-cart-msg">
+                        Cart is empty. Add items from the products list.
+                    </div>
+                </div>
+
+                <div id="cartHiddenFields" class="hidden"></div>
+
+                <div class="payment-grid">
+                    <div class="form-group">
+                        <label class="form-label">Grand Total</label>
+                        <input type="text"
+                               id="GrandTotalDisplay"
+                               class="form-control"
+                               readonly />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Cash</label>
+                        <input type="number"
+                               step="0.01"
+                               id="CashInput"
+                               name="Cash"
+                               class="form-control"
+                               placeholder="Enter cash amount" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Change</label>
+                        <input type="text"
+                               id="ChangeDisplay"
+                               class="form-control"
+                               readonly />
+                    </div>
+                </div>
+
+                <div id="cartError" class="cart-error hidden"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-secondary"
+                        id="btnCancelCart">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="btn btn-primary"
+                        id="btnConfirmCheckout">
+                    Complete Sale
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        if (window.Gasic && typeof Gasic.initPosPage === "function") {
+            Gasic.initPosPage();
+        }
+    </script>
+}
